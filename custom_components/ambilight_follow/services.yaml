@@ -1,0 +1,10 @@
+follow_all:
+  target:
+    entity:
+      integration: ambilight_follow
+      domain: light
+  fields:
+    sync:
+      default: true
+      selector:
+        boolean:

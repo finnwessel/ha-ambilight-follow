@@ -1,0 +1,66 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Ambilight",
+        "description": "Creates a light that lamps can follow. Add the lamps afterwards.",
+        "data": {
+          "name": "Name"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "light": {
+      "step": {
+        "user": {
+          "title": "Add lamp",
+          "description": "A lamp that follows this Ambilight: switching it on or off, brightness and colour. For a Govee H1771 pick its \"Ambilight\" light.",
+          "data": {
+            "name": "Name",
+            "entity_id": "Light"
+          }
+        },
+        "reconfigure": {
+          "title": "Edit lamp",
+          "data": {
+            "name": "Name",
+            "entity_id": "Light"
+          }
+        }
+      },
+      "initiate_flow": {
+        "user": "Add lamp",
+        "reconfigure": "Edit lamp"
+      },
+      "entry_type": "Lamp",
+      "abort": {
+        "reconfigure_successful": "Lamp updated."
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "follow": {
+        "name": "Follow"
+      }
+    },
+    "button": {
+      "follow_all": {
+        "name": "Everyone follows"
+      }
+    }
+  },
+  "services": {
+    "follow_all": {
+      "name": "Everyone follows",
+      "description": "Lets every lamp follow the Ambilight again.",
+      "fields": {
+        "sync": {
+          "name": "Take over current state",
+          "description": "Lamps that were not following take over the Ambilight's current state right away."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ambilight einrichten",
+        "description": "Legt ein Licht an, dem Lampen folgen können. Die Lampen fügst du danach hinzu.",
+        "data": {
+          "name": "Name"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "light": {
+      "step": {
+        "user": {
+          "title": "Lampe hinzufügen",
+          "description": "Eine Lampe, die diesem Ambilight folgt: Ein/Aus, Helligkeit und Farbe. Bei einer Govee H1771 wähle ihr Licht „Ambilight“.",
+          "data": {
+            "name": "Name",
+            "entity_id": "Licht"
+          }
+        },
+        "reconfigure": {
+          "title": "Lampe bearbeiten",
+          "data": {
+            "name": "Name",
+            "entity_id": "Licht"
+          }
+        }
+      },
+      "initiate_flow": {
+        "user": "Lampe hinzufügen",
+        "reconfigure": "Lampe bearbeiten"
+      },
+      "entry_type": "Lampe",
+      "abort": {
+        "reconfigure_successful": "Lampe aktualisiert."
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "follow": {
+        "name": "Folgt"
+      }
+    },
+    "button": {
+      "follow_all": {
+        "name": "Alle folgen"
+      }
+    }
+  },
+  "services": {
+    "follow_all": {
+      "name": "Alle folgen",
+      "description": "Lässt alle Lampen dem Ambilight wieder folgen.",
+      "fields": {
+        "sync": {
+          "name": "Aktuellen Zustand übernehmen",
+          "description": "Lampen, die nicht gefolgt sind, übernehmen sofort den aktuellen Zustand des Ambilights."
+        }
+      }
+    }
+  }
+}
