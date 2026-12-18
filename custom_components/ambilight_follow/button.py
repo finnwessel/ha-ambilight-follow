@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import AmbilightConfigEntry
-from .light import device_info
+from .hub import device_info
 
 
 async def async_setup_entry(

@@ -37,7 +37,7 @@ class FollowSwitch(SwitchEntity, RestoreEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{hub.entry.entry_id}_{follower.subentry_id}")},
             name=f"{hub.entry.title} {follower.name}",
-            via_device=(DOMAIN, hub.entry.entry_id),
+            via_device_id=hub.device_id,
         )
 
     async def async_added_to_hass(self) -> None:

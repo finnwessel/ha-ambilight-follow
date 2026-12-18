@@ -202,3 +202,16 @@ async def test_kelvin_range_falls_back_without_reports_or_overlap(hass, entry, c
     await hass.async_block_till_done()
     attrs = hass.states.get(LEADER).attributes
     assert (attrs["min_color_temp_kelvin"], attrs["max_color_temp_kelvin"]) == (1000, 10000)
+
+
+async def test_lamp_devices_hang_off_the_main_device(hass, entry, calls):
+    from homeassistant.helpers import device_registry as dr
+
+    await _setup(hass, entry)
+    devices = {
+        ident: d
+        for d in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+        for _, ident in d.identifiers
+    }
+    main, lamp_device = devices[entry.entry_id], devices[f"{entry.entry_id}_s1"]
+    assert lamp_device.via_device_id == main.id

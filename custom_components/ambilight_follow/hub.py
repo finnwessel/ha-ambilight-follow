@@ -12,8 +12,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceInfo
 
-from .const import CONF_ENTITY
+from .const import CONF_ENTITY, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,6 +50,14 @@ class Follower:
     entity: str
 
 
+def device_info(hub: AmbilightHub) -> DeviceInfo:
+    return DeviceInfo(
+        identifiers={(DOMAIN, hub.entry.entry_id)},
+        name=hub.entry.title,
+        manufacturer="Ambilight Follow",
+    )
+
+
 class AmbilightHub:
     """One leader light and the lamps that follow it."""
 
@@ -61,6 +70,7 @@ class AmbilightHub:
         }
         self._follow = dict.fromkeys(self.followers, True)
         self._listeners: list[CALLBACK_TYPE] = []
+        self.device_id: str | None = None  # registry id of the main device, set at setup
 
     # ------------------------------------------------------------------ listeners / flags
 

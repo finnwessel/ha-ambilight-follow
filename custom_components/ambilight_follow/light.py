@@ -17,7 +17,6 @@ from homeassistant.components.light import (
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import (
     AddConfigEntryEntitiesCallback,
     async_get_current_platform,
@@ -25,8 +24,7 @@ from homeassistant.helpers.entity_platform import (
 from homeassistant.helpers.event import async_track_state_change_event
 
 from . import AmbilightConfigEntry
-from .const import DOMAIN
-from .hub import AmbilightHub, Command
+from .hub import AmbilightHub, Command, device_info
 
 
 async def async_setup_entry(
@@ -37,14 +35,6 @@ async def async_setup_entry(
     async_add_entities([AmbilightLeader(entry.runtime_data)])
     async_get_current_platform().async_register_entity_service(
         "follow_all", {vol.Optional("sync", default=True): cv.boolean}, "async_follow_all"
-    )
-
-
-def device_info(hub: AmbilightHub) -> DeviceInfo:
-    return DeviceInfo(
-        identifiers={(DOMAIN, hub.entry.entry_id)},
-        name=hub.entry.title,
-        manufacturer="Ambilight Follow",
     )
 
 

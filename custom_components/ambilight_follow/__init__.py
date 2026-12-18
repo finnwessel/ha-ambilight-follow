@@ -5,8 +5,9 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
-from .hub import AmbilightHub
+from .hub import AmbilightHub, device_info
 
 PLATFORMS = [Platform.LIGHT, Platform.SWITCH, Platform.BUTTON]
 
@@ -14,7 +15,14 @@ type AmbilightConfigEntry = ConfigEntry[AmbilightHub]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AmbilightConfigEntry) -> bool:
-    entry.runtime_data = AmbilightHub(hass, entry)
+    hub = AmbilightHub(hass, entry)
+    # The lamps' devices link to the main device by its registry id, so it must exist first.
+    hub.device_id = (
+        dr.async_get(hass)
+        .async_get_or_create(config_entry_id=entry.entry_id, **device_info(hub))
+        .id
+    )
+    entry.runtime_data = hub
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True
