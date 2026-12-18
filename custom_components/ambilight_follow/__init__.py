@@ -7,7 +7,8 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
-from .hub import AmbilightHub, device_info
+from .const import DOMAIN
+from .hub import AmbilightHub
 
 PLATFORMS = [Platform.LIGHT, Platform.SWITCH, Platform.BUTTON]
 
@@ -17,9 +18,10 @@ type AmbilightConfigEntry = ConfigEntry[AmbilightHub]
 async def async_setup_entry(hass: HomeAssistant, entry: AmbilightConfigEntry) -> bool:
     hub = AmbilightHub(hass, entry)
     # The lamps' devices link to the main device by its registry id, so it must exist first.
+    # The identifier is enough; name and manufacturer come with the entities' device info.
     hub.device_id = (
         dr.async_get(hass)
-        .async_get_or_create(config_entry_id=entry.entry_id, **device_info(hub))
+        .async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)})
         .id
     )
     entry.runtime_data = hub

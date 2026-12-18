@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from homeassistant.config_entries import ConfigSubentryData
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ambilight_follow.const import CONF_ENTITY, DOMAIN
@@ -36,7 +36,13 @@ class Calls:
     def __init__(self, hass: HomeAssistant, leader: str = "light.ambilight_test") -> None:
         self._events: list = []
         self._leader = leader
-        hass.bus.async_listen("call_service", self._events.append)
+        hass.bus.async_listen("call_service", self._record)
+
+    @callback
+    def _record(self, event: Event) -> None:
+        # A callback runs in the event loop at once; a plain function would run in
+        # an executor thread and might record the call only after the assertion.
+        self._events.append(event)
 
     def _of(self, service: str):
         return [

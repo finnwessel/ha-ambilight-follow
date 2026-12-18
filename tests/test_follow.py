@@ -215,3 +215,4 @@ async def test_lamp_devices_hang_off_the_main_device(hass, entry, calls):
     }
     main, lamp_device = devices[entry.entry_id], devices[f"{entry.entry_id}_s1"]
     assert lamp_device.via_device_id == main.id
+    assert (main.name, main.manufacturer) == (entry.title, "Ambilight Follow")
