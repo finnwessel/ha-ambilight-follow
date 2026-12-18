@@ -145,3 +145,60 @@ async def test_follow_state_is_restored_after_a_restart(hass, entry, calls):
     assert hass.states.get(SW_GOVEE).state == "off"
     await _turn_on(hass, hs_color=(0, 100))
     assert "light.govee_ambilight" not in targets(calls.on)
+
+
+async def test_leader_lists_the_lamps_that_follow(hass, entry, calls):
+    """Like a light group, so e.g. Room Night Light switches and remembers each lamp."""
+    await _setup(hass, entry)
+    assert hass.states.get(LEADER).attributes["entity_id"] == [
+        "light.shelf",
+        "light.globe",
+        "light.govee_ambilight",
+    ]
+    await hass.services.async_call("switch", "turn_off", {"entity_id": SW_SHELF}, blocking=True)
+    assert hass.states.get(LEADER).attributes["entity_id"] == [
+        "light.globe",
+        "light.govee_ambilight",
+    ]
+
+
+async def test_transition_reaches_the_lamps(hass, entry, calls):
+    await _setup(hass, entry)
+    await _turn_on(hass, brightness=80, transition=30)
+    assert len(calls.on) == 3 and all(c.data["transition"] == 30 for c in calls.on)
+    await hass.services.async_call(
+        "light", "turn_off", {"entity_id": LEADER, "transition": 2}, blocking=True
+    )
+    assert len(calls.off) == 3 and all(c.data["transition"] == 2 for c in calls.off)
+
+
+async def test_kelvin_range_is_what_every_lamp_can_show(hass, entry, calls):
+    """Largest minimum, smallest maximum; a nonsense minimum (15 K) does not widen it."""
+    await _setup(hass, entry)
+    lamp(hass, "light.shelf", kelvin_range=(2237, 6535))
+    lamp(hass, "light.globe", kelvin_range=(2237, 6535))
+    lamp(hass, "light.govee_ambilight", kelvin_range=(15, 6535))
+    await hass.async_block_till_done()
+    attrs = hass.states.get(LEADER).attributes
+    assert (attrs["min_color_temp_kelvin"], attrs["max_color_temp_kelvin"]) == (2237, 6535)
+
+
+async def test_kelvin_range_ignores_lamps_that_do_not_follow(hass, entry, calls):
+    await _setup(hass, entry)
+    lamp(hass, "light.shelf", kelvin_range=(2700, 4000))
+    lamp(hass, "light.globe", kelvin_range=(2000, 6500))
+    await hass.services.async_call("switch", "turn_off", {"entity_id": SW_SHELF}, blocking=True)
+    await hass.async_block_till_done()
+    attrs = hass.states.get(LEADER).attributes
+    assert (attrs["min_color_temp_kelvin"], attrs["max_color_temp_kelvin"]) == (2000, 6500)
+
+
+async def test_kelvin_range_falls_back_without_reports_or_overlap(hass, entry, calls):
+    await _setup(hass, entry)  # the lamps report no range
+    attrs = hass.states.get(LEADER).attributes
+    assert (attrs["min_color_temp_kelvin"], attrs["max_color_temp_kelvin"]) == (1000, 10000)
+    lamp(hass, "light.shelf", kelvin_range=(2000, 2700))
+    lamp(hass, "light.globe", kelvin_range=(4000, 6500))
+    await hass.async_block_till_done()
+    attrs = hass.states.get(LEADER).attributes
+    assert (attrs["min_color_temp_kelvin"], attrs["max_color_temp_kelvin"]) == (1000, 10000)

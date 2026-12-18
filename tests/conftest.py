@@ -15,8 +15,12 @@ def _enable_custom_integrations(enable_custom_integrations):
     yield
 
 
-def lamp(hass: HomeAssistant, entity_id: str, on=True, bri=200, hs=None, kelvin=None) -> None:
+def lamp(
+    hass: HomeAssistant, entity_id: str, on=True, bri=200, hs=None, kelvin=None, kelvin_range=None
+) -> None:
     attrs = {"supported_color_modes": ["color_temp", "hs"]}
+    if kelvin_range:
+        attrs.update(min_color_temp_kelvin=kelvin_range[0], max_color_temp_kelvin=kelvin_range[1])
     if on:
         attrs["brightness"] = bri
         if kelvin:

@@ -12,7 +12,9 @@ from homeassistant.components.light import (
     ATTR_TRANSITION,
     ColorMode,
     LightEntity,
+    LightEntityFeature,
 )
+from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -51,8 +53,7 @@ class AmbilightLeader(LightEntity):
     _attr_name = None
     _attr_should_poll = False
     _attr_supported_color_modes = {ColorMode.COLOR_TEMP, ColorMode.HS}
-    _attr_min_color_temp_kelvin = 1000
-    _attr_max_color_temp_kelvin = 10000
+    _attr_supported_features = LightEntityFeature.TRANSITION
 
     def __init__(self, hub: AmbilightHub) -> None:
         self._hub = hub
@@ -76,6 +77,19 @@ class AmbilightLeader(LightEntity):
     @property
     def available(self) -> bool:
         return self._state is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The lamps that follow, like the members of a light group."""
+        return {ATTR_ENTITY_ID: [f.entity for f in self._hub.following()]}
+
+    @property
+    def min_color_temp_kelvin(self) -> int:
+        return self._hub.kelvin_range()[0]
+
+    @property
+    def max_color_temp_kelvin(self) -> int:
+        return self._hub.kelvin_range()[1]
 
     @property
     def is_on(self) -> bool | None:

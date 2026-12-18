@@ -17,6 +17,11 @@ from .const import CONF_ENTITY
 
 _LOGGER = logging.getLogger(__name__)
 
+# Colour temperature range of the leader when no lamp reports one, and the
+# bounds a lamp's report is clamped to (some report nonsense such as 15 K).
+MIN_KELVIN = 1000
+MAX_KELVIN = 10000
+
 
 @dataclass(frozen=True, slots=True)
 class Command:
@@ -124,11 +129,39 @@ class AmbilightHub:
             hs = tuple(attrs["hs_color"])
         return LeaderState(True, attrs.get("brightness"), hs, kelvin)
 
-    def leader_state(self, exclude: frozenset[str] | set[str] = frozenset()) -> LeaderState | None:
-        """The leader's state, derived from the lamps that follow (like a light group)."""
-        members = self.following(exclude) or [
+    def _members(self, exclude: frozenset[str] | set[str] = frozenset()) -> list[Follower]:
+        """The lamps that follow, or all lamps if none does (like a light group)."""
+        return self.following(exclude) or [
             f for f in self.followers.values() if f.subentry_id not in exclude
         ]
+
+    def kelvin_range(self) -> tuple[int, int]:
+        """Colour temperature range every following lamp can show.
+
+        The largest minimum and the smallest maximum of the lamps that report
+        one, so a slider on the leader never asks for a value some lamps cannot
+        show. Without such lamps, or if their ranges do not overlap, the wide
+        default range.
+        """
+        lows, highs = [], []
+        for f in self._members():
+            state = self.hass.states.get(f.entity)
+            if state is None:
+                continue
+            low = state.attributes.get("min_color_temp_kelvin")
+            high = state.attributes.get("max_color_temp_kelvin")
+            if isinstance(low, (int, float)) and isinstance(high, (int, float)):
+                lows.append(low)
+                highs.append(high)
+        if not lows:
+            return MIN_KELVIN, MAX_KELVIN
+        low = max(MIN_KELVIN, round(max(lows)))
+        high = min(MAX_KELVIN, round(min(highs)))
+        return (low, high) if low <= high else (MIN_KELVIN, MAX_KELVIN)
+
+    def leader_state(self, exclude: frozenset[str] | set[str] = frozenset()) -> LeaderState | None:
+        """The leader's state, derived from the lamps that follow (like a light group)."""
+        members = self._members(exclude)
         states = [s for f in members if (s := self._read(f.entity)) is not None]
         if not states:
             return None
